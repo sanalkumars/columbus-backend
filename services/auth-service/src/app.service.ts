@@ -5,4 +5,10 @@ export class AppService {
   getHello(): string {
     return 'Hello World!';
   }
+
+  getHealthCheck():string{
+    return 'Health Check done'
+  }
 }
+
+

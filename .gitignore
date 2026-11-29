@@ -9,6 +9,7 @@ __pycache__/
 !.env.example
 *.pem
 services/auth-service/keys/
+services/auth-service/env
 .terraform/
 *.tfstate*
 *.tfvars

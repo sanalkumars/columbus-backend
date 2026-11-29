@@ -23,5 +23,11 @@ services:
       timeout: 3s
       retries: 10
 
+  mailpit:
+    image: axllent/mailpit
+    ports:
+      - "1025:1025"   # SMTP, where auth-service sends mail
+      - "8025:8025"   # web inbox, where you read it
+
 volumes:
   pgdata:

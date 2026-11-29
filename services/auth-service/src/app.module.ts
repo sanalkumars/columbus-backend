@@ -7,6 +7,10 @@ import { UsersModule } from './users/users.module.js';
 import { AuthModule } from './auth/auth.module.js';
 import { TokensModule } from './tokens/tokens.module.js';
 import { JwksModule } from './jwks/jwks.module.js';
+import { OrganizationsModule } from './organizations/organizations.module.js';
+import { OtpModule } from './otp/otp.module.js';
+import { InvitationsModule } from './invitations/invitations.module.js';
+import { MailModule } from './mail/mail.module.js';
 
 @Module({
   imports: [
@@ -18,6 +22,10 @@ import { JwksModule } from './jwks/jwks.module.js';
     AuthModule,
     TokensModule,
     JwksModule,
+    OrganizationsModule,
+    OtpModule,
+    InvitationsModule,
+    MailModule,
   ],
   controllers: [AppController],
   providers: [AppService],
