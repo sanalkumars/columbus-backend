@@ -1,17 +1,25 @@
 import { Controller, Get } from '@nestjs/common';
-import { AppService } from './app.service.js';
+import { MailService } from './mail/mail.service.js';
 
-@Controller()
+@Controller('health')
 export class AppController {
-  constructor(private readonly appService: AppService) {}
+  constructor(private readonly mail: MailService) {}
 
   @Get()
-  getHello(): string {
-    return this.appService.getHello();
+  check() {
+    return { status: 'ok' };
   }
 
-  @Get('healthy')
-  getHealthCheck(): string {
-    return this.appService.getHealthCheck();
-  }
+  // @Get('mail-test') // TEMPORARY: delete after testing
+  // async mailTest() {
+  //   await this.mail.sendOtp('test@example.com', 'Sanal', '123456', 10);
+  //   await this.mail.sendInvite(
+  //     'invitee@example.com', 'Asha', 'Acme <Corp>',
+  //     'http://localhost:3000/set-password?token=demo', 48,
+  //   );
+  //   await this.mail.sendPasswordReset(
+  //     'test@example.com', 'Sanal', 'http://localhost:3000/reset-password?token=demo', 1,
+  //   );
+  //   return { sent: 3 };
+  // }
 }

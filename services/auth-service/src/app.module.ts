@@ -1,8 +1,8 @@
 import { Module } from '@nestjs/common';
-import { ConfigModule } from '@nestjs/config';
+import { ConfigModule, ConfigService } from '@nestjs/config';
+import { TypeOrmModule } from '@nestjs/typeorm';
 
 import { AppController } from './app.controller.js';
-import { AppService } from './app.service.js';
 import { UsersModule } from './users/users.module.js';
 import { AuthModule } from './auth/auth.module.js';
 import { TokensModule } from './tokens/tokens.module.js';
@@ -11,12 +11,22 @@ import { OrganizationsModule } from './organizations/organizations.module.js';
 import { OtpModule } from './otp/otp.module.js';
 import { InvitationsModule } from './invitations/invitations.module.js';
 import { MailModule } from './mail/mail.module.js';
+import { validateEnv } from './config/env.validation.js';
+import { dataSourceOptions } from './database/data-source.js';
 
 @Module({
   imports: [
     ConfigModule.forRoot({
       isGlobal: true,
       envFilePath: '.env',
+      validate: validateEnv,
+    }),
+    TypeOrmModule.forRootAsync({
+      inject: [ConfigService],
+      useFactory: (config: ConfigService) => ({
+        ...dataSourceOptions,
+        url: config.getOrThrow<string>('DATABASE_URL'),
+      }),
     }),
     UsersModule,
     AuthModule,
@@ -28,6 +38,5 @@ import { MailModule } from './mail/mail.module.js';
     MailModule,
   ],
   controllers: [AppController],
-  providers: [AppService],
 })
 export class AppModule {}

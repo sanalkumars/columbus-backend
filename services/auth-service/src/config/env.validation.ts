@@ -1,0 +1,42 @@
+import { plainToInstance } from 'class-transformer';
+import {
+  IsEnum,
+  IsInt,
+  IsString,
+  IsUrl,
+  Max,
+  Min,
+  validateSync,
+  IsOptional
+} from 'class-validator';
+
+enum NodeEnv {
+  Development = 'development',
+  Test = 'test',
+  Production = 'production',
+}
+
+class EnvVars {
+  @IsEnum(NodeEnv) NODE_ENV!: NodeEnv;
+  @IsInt() @Min(1) @Max(65535) PORT!: number;
+  @IsString() DATABASE_URL!: string;
+  @IsUrl({ require_tld: false }) CORS_ORIGIN!: string;
+  @IsUrl({ require_tld: false }) WEB_URL!: string;
+  @IsString() SMTP_HOST!: string;
+  @IsInt() @Min(1) @Max(65535) SMTP_PORT!: number;
+  @IsOptional() @IsString() SMTP_USER?: string;
+  @IsOptional() @IsString() SMTP_PASS?: string;
+  @IsString() MAIL_FROM!: string;
+}
+
+export function validateEnv(raw: Record<string, unknown>) {
+  const env = plainToInstance(EnvVars, raw, { enableImplicitConversion: true });
+  const errors = validateSync(env);
+  if (errors.length > 0) {
+    const details = errors
+      .map((e) => Object.values(e.constraints ?? {}).join(', '))
+      .join('\n');
+    throw new Error(`Invalid environment:\n${details}`);
+  }
+  return env;
+}
