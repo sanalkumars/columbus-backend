@@ -1,9 +1,13 @@
-import { Controller, Get } from '@nestjs/common';
+import { Controller, Get ,Param } from '@nestjs/common';
 import { MailService } from './mail/mail.service.js';
+import { OtpService } from './otp/otp.service.js';
 
 @Controller('health')
 export class AppController {
-  constructor(private readonly mail: MailService) {}
+  constructor(
+    private readonly mail: MailService,
+    private readonly otp : OtpService
+  ) {}
 
   @Get()
   check() {
@@ -21,5 +25,17 @@ export class AppController {
   //     'test@example.com', 'Sanal', 'http://localhost:3000/reset-password?token=demo', 1,
   //   );
   //   return { sent: 3 };
+  // }
+
+  // @Get('otp-issue/:userId') // TEMPORARY
+  // async issue(@Param('userId') userId: string) {
+  //   const { code, ttlMinutes } = await this.otp.issue(userId);
+  //   await this.mail.sendOtp('otp-test@example.com', 'Tester', code, ttlMinutes);
+  //   return { sent: true };
+  // }
+
+  // @Get('otp-verify/:userId/:code') // TEMPORARY
+  // async verify(@Param('userId') userId: string, @Param('code') code: string) {
+  //   return { ok: await this.otp.verify(userId, code) };
   // }
 }
