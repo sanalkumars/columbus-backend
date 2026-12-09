@@ -7,7 +7,8 @@ import {
   Max,
   Min,
   validateSync,
-  IsOptional
+  IsOptional,
+  MinLength,
 } from 'class-validator';
 
 enum NodeEnv {
@@ -27,6 +28,9 @@ class EnvVars {
   @IsOptional() @IsString() SMTP_USER?: string;
   @IsOptional() @IsString() SMTP_PASS?: string;
   @IsString() MAIL_FROM!: string;
+  @IsString() @MinLength(32) OTP_HMAC_SECRET!: string;
+  @IsInt() @Min(1) OTP_TTL_MINUTES!: number;
+  @IsInt() @Min(1) OTP_MAX_ATTEMPTS!: number;
 }
 
 export function validateEnv(raw: Record<string, unknown>) {
