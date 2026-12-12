@@ -3,6 +3,7 @@ import { AuthService } from './auth.service.js';
 import { RegisterOrganizationDto } from './dto/register-organization.dto.js';
 import { ResendOtpDto } from './dto/resend-otp.dto.js';
 import { VerifyOtpDto } from './dto/verify-otp.dto.js';
+import { LoginDto } from './dto/login.dto.js';
 
 @Controller('auth')
 export class AuthController {
@@ -24,5 +25,11 @@ export class AuthController {
   @HttpCode(HttpStatus.ACCEPTED)
   resendOtp(@Body() dto: ResendOtpDto) {
     return this.auth.resendOtp(dto);
+  }
+
+  @Post('login')
+  @HttpCode(HttpStatus.OK)
+  login(@Body() dto : LoginDto){
+    return this.auth.login(dto)
   }
 }
