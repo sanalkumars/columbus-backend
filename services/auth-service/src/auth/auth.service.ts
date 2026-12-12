@@ -1,5 +1,12 @@
-import { BadRequestException, Injectable, Logger } from '@nestjs/common';
-import { hash } from 'argon2';
+import {
+  BadRequestException,
+  ForbiddenException,
+  Injectable,
+  Logger,
+  OnModuleInit,
+  UnauthorizedException,
+} from '@nestjs/common';
+import { hash, verify } from 'argon2';
 import { DataSource } from 'typeorm';
 import { MailService } from '../mail/mail.service.js';
 import { Organization, OrganizationStatus } from '../organizations/organization.entity.js';
@@ -11,12 +18,20 @@ import { UsersService } from '../users/users.service.js';
 import { RegisterOrganizationDto } from './dto/register-organization.dto.js';
 import { ResendOtpDto } from './dto/resend-otp.dto.js';
 import { VerifyOtpDto } from './dto/verify-otp.dto.js';
+import { LoginDto } from './dto/login.dto.js';
+
 
 const SENT_MESSAGE = 'If this email can be used, a 6-digit verification code is on its way.';
 
 @Injectable()
-export class AuthService {
+export class AuthService implements OnModuleInit  {
   private readonly logger = new Logger(AuthService.name);
+  private dummyHash !: string
+
+   async onModuleInit() {
+    // a valid hash to verify against when the account doesn't exist (see login)
+    this.dummyHash = await hash('columbus-dummy-password');
+  }
 
   constructor(
     private readonly dataSource: DataSource,
@@ -106,6 +121,48 @@ export class AuthService {
       await this.mail.sendOtp(email, name, code, ttlMinutes);
     } catch {
       // MailService already logged it; the user can ask for a new code
+    }
+  }
+
+    async login(dto: LoginDto) {
+    const user = await this.users.findByIdentifier(dto.identifier);
+
+    // Always run one argon2 check, so an unknown account takes as long as a wrong password.
+    const passwordOk = await verify(user?.passwordHash ?? this.dummyHash, dto.password).catch(
+      () => false,
+    );
+    if (!user || !user.passwordHash || !passwordOk) {
+      throw new UnauthorizedException('Invalid credentials'); // same answer for both cases
+    }
+
+    // Only someone who proved the password learns the account's state.
+    this.assertCanLogin(user);
+
+    return {
+      user: {
+        id: user.id,
+        email: user.email,
+        username: user.username,
+        fullName: user.fullName,
+        role: user.role,
+        organizationId: user.organizationId,
+      },
+    }; // item 10 adds the access token and refresh cookie here
+  }
+
+  private assertCanLogin(user: User): void {
+    const org = user.organization;
+    if (org.status === OrganizationStatus.PendingVerification) {
+      throw new ForbiddenException('Email not verified. Enter the code we emailed you.');
+    }
+    if (org.status === OrganizationStatus.Suspended) {
+      throw new ForbiddenException('Your organization is suspended');
+    }
+    if (user.status === UserStatus.Deactivated) {
+      throw new ForbiddenException('Your account has been deactivated');
+    }
+    if (user.status !== UserStatus.Active) {
+      throw new ForbiddenException('Your account is not active yet');
     }
   }
 }
