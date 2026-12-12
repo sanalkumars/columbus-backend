@@ -1,12 +1,17 @@
 import { Controller, Get ,Param } from '@nestjs/common';
 import { MailService } from './mail/mail.service.js';
 import { OtpService } from './otp/otp.service.js';
+import { UsersService } from './users/users.service.js';
+import { OrganizationsService } from './organizations/organizations.service.js';
+import { Role } from './users/user.entity.js';
 
 @Controller('health')
 export class AppController {
   constructor(
     private readonly mail: MailService,
-    private readonly otp : OtpService
+    private readonly otp : OtpService,
+    private readonly users : UsersService,
+    private readonly orgs : OrganizationsService
   ) {}
 
   @Get()
@@ -38,4 +43,5 @@ export class AppController {
   // async verify(@Param('userId') userId: string, @Param('code') code: string) {
   //   return { ok: await this.otp.verify(userId, code) };
   // }
+
 }
