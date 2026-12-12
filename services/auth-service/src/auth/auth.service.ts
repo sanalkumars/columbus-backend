@@ -1,4 +1,111 @@
-import { Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable, Logger } from '@nestjs/common';
+import { hash } from 'argon2';
+import { DataSource } from 'typeorm';
+import { MailService } from '../mail/mail.service.js';
+import { Organization, OrganizationStatus } from '../organizations/organization.entity.js';
+import { OrganizationsService } from '../organizations/organizations.service.js';
+import { OtpService } from '../otp/otp.service.js';
+import { normalizeEmail } from '../users/normalize.js';
+import { Role, User, UserStatus } from '../users/user.entity.js';
+import { UsersService } from '../users/users.service.js';
+import { RegisterOrganizationDto } from './dto/register-organization.dto.js';
+import { ResendOtpDto } from './dto/resend-otp.dto.js';
+import { VerifyOtpDto } from './dto/verify-otp.dto.js';
+
+const SENT_MESSAGE = 'If this email can be used, a 6-digit verification code is on its way.';
 
 @Injectable()
-export class AuthService {}
+export class AuthService {
+  private readonly logger = new Logger(AuthService.name);
+
+  constructor(
+    private readonly dataSource: DataSource,
+    private readonly users: UsersService,
+    private readonly orgs: OrganizationsService,
+    private readonly otp: OtpService,
+    private readonly mail: MailService,
+  ) {}
+
+  async registerOrganization(dto: RegisterOrganizationDto): Promise<{ message: string }> {
+    const email = normalizeEmail(dto.email);
+    const passwordHash = await hash(dto.password); // argon2id; done first so timing is uniform
+
+    const existing = await this.users.findByEmail(email);
+    let userId: string;
+
+    if (existing) {
+      const unfinished =
+        existing.isRoot && existing.organization.status === OrganizationStatus.PendingVerification;
+      if (!unfinished) {
+        // already a real account: answer exactly as for a new sign-up, send nothing
+        this.logger.warn('Registration attempted with an email that is already in use');
+        return { message: SENT_MESSAGE };
+      }
+      // an unfinished sign-up: update it rather than creating a duplicate
+      await this.dataSource.transaction(async (m) => {
+        await m.update(Organization, { id: existing.organizationId }, { name: dto.companyName });
+        await m.update(User, { id: existing.id }, { fullName: dto.fullName, passwordHash , username : dto.username });
+      });
+      userId = existing.id;
+    } else {
+      const created = await this.dataSource.transaction(async (m) => {
+        const org = await this.orgs.create(dto.companyName, m);
+        return this.users.create(
+          {
+            organizationId: org.id,
+            email,
+            fullName: dto.fullName,
+            username : dto.username,
+            role: Role.Admin,
+            status: UserStatus.Invited, // cannot log in until the OTP is verified
+            passwordHash,
+            isRoot: true,
+          },
+          m,
+        );
+      });
+      userId = created.id;
+    }
+
+    await this.issueAndSendOtp(userId, email, dto.fullName);
+    return { message: SENT_MESSAGE };
+  }
+
+  async verifyOtp(dto: VerifyOtpDto): Promise<{ verified: true }> {
+    const user = await this.users.findByEmail(dto.email);
+    if (!this.isPendingRoot(user) || !(await this.otp.verify(user.id, dto.code))) {
+      throw new BadRequestException('Invalid or expired code'); // one message for every failure
+    }
+
+    await this.dataSource.transaction(async (m) => {
+      await this.users.activate(user.id, m);
+      await this.orgs.setStatus(user.organizationId, OrganizationStatus.Active, m);
+    });
+    return { verified: true }; // item 10 will return tokens here
+  }
+
+  async resendOtp(dto: ResendOtpDto): Promise<{ message: string }> {
+    const user = await this.users.findByEmail(dto.email);
+    if (this.isPendingRoot(user)) {
+      await this.issueAndSendOtp(user.id, user.email, user.fullName);
+    }
+    return { message: SENT_MESSAGE };
+  }
+
+  private isPendingRoot(user: User | null): user is User {
+    return (
+      !!user &&
+      user.isRoot &&
+      user.organization.status === OrganizationStatus.PendingVerification
+    );
+  }
+
+  private async issueAndSendOtp(userId: string, email: string, name: string): Promise<void> {
+    const { code, ttlMinutes } = await this.otp.issue(userId); // 429 inside the cooldown
+    try {
+      await this.mail.sendOtp(email, name, code, ttlMinutes);
+    } catch {
+      // MailService already logged it; the user can ask for a new code
+    }
+  }
+}
