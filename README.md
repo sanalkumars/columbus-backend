@@ -12,3 +12,7 @@ docker compose up -d postgres redis mailpit
 ## Start authentication service:
 ```pnpm start:dev
 ```
+
+## Stop the container:
+```docker compose down
+```

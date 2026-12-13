@@ -1,4 +1,4 @@
-import { plainToInstance } from 'class-transformer';
+import { plainToInstance , Transform } from 'class-transformer';
 import {
   IsEnum,
   IsInt,
@@ -9,6 +9,8 @@ import {
   validateSync,
   IsOptional,
   MinLength,
+  IsBoolean,
+  
 } from 'class-validator';
 
 enum NodeEnv {
@@ -31,6 +33,17 @@ class EnvVars {
   @IsString() @MinLength(32) OTP_HMAC_SECRET!: string;
   @IsInt() @Min(1) OTP_TTL_MINUTES!: number;
   @IsInt() @Min(1) OTP_MAX_ATTEMPTS!: number;
+  @IsString() JWT_PRIVATE_KEY_PATH!: string;
+  @IsString() JWT_PUBLIC_KEY_PATH!: string;
+  @IsString() JWT_ISSUER!: string;
+  @IsString() JWT_AUDIENCE!: string;
+  @IsInt() @Min(60) ACCESS_TOKEN_TTL!: number; // seconds
+  @IsInt() @Min(1) REFRESH_TOKEN_TTL_DAYS!: number; // used in item 10
+  @Transform(({ obj }) => obj.COOKIE_SECURE === 'true') // reads the raw string; implicit conversion would turn "false" into true
+  @IsBoolean()
+  COOKIE_SECURE!: boolean;
+
+  @IsString() COOKIE_PATH!: string;
 }
 
 export function validateEnv(raw: Record<string, unknown>) {

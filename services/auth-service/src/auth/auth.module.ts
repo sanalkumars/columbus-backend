@@ -5,10 +5,13 @@ import { OtpModule } from '../otp/otp.module.js';
 import { UsersModule } from '../users/users.module.js';
 import { AuthController } from './auth.controller.js';
 import { AuthService } from './auth.service.js';
+import { TokensModule } from '../tokens/tokens.module.js';
+import { RefreshCookie } from './refresh-cookie.js';
+
 
 @Module({
-  imports: [UsersModule, OrganizationsModule, OtpModule, MailModule],
+  imports: [UsersModule, OrganizationsModule, OtpModule, MailModule , TokensModule],
   controllers: [AuthController],
-  providers: [AuthService],
+  providers: [AuthService, RefreshCookie],
 })
 export class AuthModule {}
