@@ -4,6 +4,8 @@ import { OtpService } from './otp/otp.service.js';
 import { UsersService } from './users/users.service.js';
 import { OrganizationsService } from './organizations/organizations.service.js';
 import { Role } from './users/user.entity.js';
+import { InvitationsService } from './invitations/invitations.service.js';
+
 
 @Controller('health')
 export class AppController {
@@ -11,7 +13,8 @@ export class AppController {
     private readonly mail: MailService,
     private readonly otp : OtpService,
     private readonly users : UsersService,
-    private readonly orgs : OrganizationsService
+    private readonly orgs : OrganizationsService,
+    private readonly invitations: InvitationsService,
   ) {}
 
   @Get()
@@ -43,5 +46,13 @@ export class AppController {
   // async verify(@Param('userId') userId: string, @Param('code') code: string) {
   //   return { ok: await this.otp.verify(userId, code) };
   // }
+
+  @Get('invite-test/:email') // TEMPORARY
+  async inviteTest(@Param('email') email: string) {
+    const user = await this.users.findByEmail(email);
+    if (!user) return { found: false };
+    await this.invitations.sendInvite(user, user.organization.name);
+    return { sent: true };
+  }
 
 }

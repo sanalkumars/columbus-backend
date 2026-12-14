@@ -7,10 +7,12 @@ import { AuthController } from './auth.controller.js';
 import { AuthService } from './auth.service.js';
 import { TokensModule } from '../tokens/tokens.module.js';
 import { RefreshCookie } from './refresh-cookie.js';
+import { InvitationsModule } from '../invitations/invitations.module.js';
+import { UsersService } from '../users/users.service.js';
 
 
 @Module({
-  imports: [UsersModule, OrganizationsModule, OtpModule, MailModule , TokensModule],
+  imports: [UsersModule, OrganizationsModule, OtpModule, MailModule , TokensModule ,InvitationsModule ],
   controllers: [AuthController],
   providers: [AuthService, RefreshCookie],
 })
