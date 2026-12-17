@@ -1,18 +1,20 @@
-// import { Test, TestingModule } from '@nestjs/testing';
-// import { InvitationsService } from './invitations.service.js';
+import { Test, TestingModule } from '@nestjs/testing';
+import { InvitationsService } from './invitations.service.js';
+import { describe, expect, it} from 'vitest';
 
-// describe('InvitationsService', () => {
-//   let service: InvitationsService;
 
-//   beforeEach(async () => {
-//     const module: TestingModule = await Test.createTestingModule({
-//       providers: [InvitationsService],
-//     }).compile();
+describe('InvitationsService', () => {
+  let service: InvitationsService;
 
-//     service = module.get<InvitationsService>(InvitationsService);
-//   });
+  beforeEach(async () => {
+    const module: TestingModule = await Test.createTestingModule({
+      providers: [InvitationsService],
+    }).compile();
 
-//   it('should be defined', () => {
-//     expect(service).toBeDefined();
-//   });
-// });
+    service = module.get<InvitationsService>(InvitationsService);
+  });
+
+  it('should be defined', () => {
+    expect(service).toBeDefined();
+  });
+});

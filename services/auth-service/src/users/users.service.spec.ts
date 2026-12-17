@@ -1,18 +1,20 @@
-// import { Test, TestingModule } from '@nestjs/testing';
-// import { UsersService } from './users.service.js';
+import { Test, TestingModule } from '@nestjs/testing';
+import { UsersService } from './users.service.js';
+import { describe, expect, it} from 'vitest';
 
-// describe('UsersService', () => {
-//   let service: UsersService;
 
-//   beforeEach(async () => {
-//     const module: TestingModule = await Test.createTestingModule({
-//       providers: [UsersService],
-//     }).compile();
+describe('UsersService', () => {
+  let service: UsersService;
 
-//     service = module.get<UsersService>(UsersService);
-//   });
+  beforeEach(async () => {
+    const module: TestingModule = await Test.createTestingModule({
+      providers: [UsersService],
+    }).compile();
 
-//   it('should be defined', () => {
-//     expect(service).toBeDefined();
-//   });
-// });
+    service = module.get<UsersService>(UsersService);
+  });
+
+  it('should be defined', () => {
+    expect(service).toBeDefined();
+  });
+});
