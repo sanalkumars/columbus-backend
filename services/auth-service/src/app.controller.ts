@@ -6,9 +6,9 @@ import { OrganizationsService } from './organizations/organizations.service.js';
 import { Role } from './users/user.entity.js';
 import { InvitationsService } from './invitations/invitations.service.js';
 import { Public } from './common/decorators.js';
+import { SkipThrottle } from '@nestjs/throttler';
 
-
-
+@SkipThrottle()
 @Controller('health')
 export class AppController {
   constructor(

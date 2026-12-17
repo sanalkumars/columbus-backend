@@ -26,6 +26,8 @@ import type { AuthUser } from '../common/auth-user.js';
 import { CurrentUser, Public, Roles } from '../common/decorators.js';
 import { Role } from '../users/user.entity.js';
 import { ChangePasswordDto } from '../users/dto/change-password.dto.js';
+import { Throttle } from '@nestjs/throttler';
+import { limits } from '../common/throttle-limits.js';
 
 @Controller('auth')
 export class AuthController {
@@ -37,6 +39,7 @@ export class AuthController {
   ) {}
 
   @Public()
+  @Throttle(limits.register)
   @Post('register-organization')
   @HttpCode(HttpStatus.ACCEPTED)
   register(@Body() dto: RegisterOrganizationDto) {
@@ -44,6 +47,7 @@ export class AuthController {
   }
 
   @Public()
+  @Throttle(limits.verifyOtp)
   @Post('verify-otp')
   @HttpCode(HttpStatus.OK)
   async verifyOtp(
@@ -57,6 +61,7 @@ export class AuthController {
   }
 
   @Public()
+  @Throttle(limits.resendOtp)
   @Post('resend-otp')
   @HttpCode(HttpStatus.ACCEPTED)
   resendOtp(@Body() dto: ResendOtpDto) {
@@ -64,6 +69,7 @@ export class AuthController {
   }
 
   @Public()
+  @Throttle(limits.login)
   @Post('login')
   @HttpCode(HttpStatus.OK)
   async login(
@@ -77,6 +83,7 @@ export class AuthController {
   }
 
   @Public()
+  @Throttle(limits.refresh)
   @Post('refresh')
   @HttpCode(HttpStatus.OK)
   async refresh(
@@ -105,6 +112,7 @@ export class AuthController {
   }
 
   @Public()
+  @Throttle(limits.linkPassword)
   @Post('set-password')
   @HttpCode(HttpStatus.OK)
   setPassword(@Body() dto: SetPasswordDto) {
@@ -112,6 +120,7 @@ export class AuthController {
   }
 
   @Public()
+  @Throttle(limits.forgotPassword)
   @Post('forgot-password')
   @HttpCode(HttpStatus.OK)
   forgotPassword(@Body() dto: ForgotPasswordDto) {
@@ -119,6 +128,7 @@ export class AuthController {
   }
 
   @Public()
+  @Throttle(limits.linkPassword)
   @Post('reset-password')
   @HttpCode(HttpStatus.OK)
   resetPassword(@Body() dto: ResetPasswordDto) {
@@ -136,6 +146,7 @@ export class AuthController {
     return { ok: true, you: user };
   }
 
+  @Throttle(limits.changePassword)
   @Post('change-password')
   @HttpCode(HttpStatus.OK)
   async changePassword(

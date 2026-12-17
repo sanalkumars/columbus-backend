@@ -125,6 +125,11 @@ export class InvitationsService {
   }
 
   private async sendForgotEmail(user: User): Promise<void> {
+    const recent = await this.repo.findOne({
+      where: { userId: user.id, createdAt: MoreThan(new Date(Date.now() - 60_000)) },
+    });
+    if (recent) return; // one email per minute per account, whoever asks
+
     if (user.status === UserStatus.Invited) {
       // never finished setting up: a fresh invite is the right "forgot" answer
       await this.sendInvite(user, user.organization.name);

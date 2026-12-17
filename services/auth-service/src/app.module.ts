@@ -17,6 +17,8 @@ import { APP_GUARD } from '@nestjs/core';
 import { JwtAuthGuard } from './auth/guards/jwt-auth.guard.js';
 import { RolesGuard } from './auth/guards/roles.guard.js';
 import { UsersAdminModule } from './users/users-admin.module.js';
+import { ThrottlerModule } from '@nestjs/throttler';
+import { AppThrottlerGuard } from './common/app-throttler.guard.js';
 
 @Module({
   imports: [
@@ -32,6 +34,7 @@ import { UsersAdminModule } from './users/users-admin.module.js';
         url: config.getOrThrow<string>('DATABASE_URL'),
       }),
     }),
+    ThrottlerModule.forRoot([{ name: 'default', ttl: 60_000, limit: 300 }]),
     UsersModule,
     AuthModule,
     TokensModule,
@@ -44,6 +47,7 @@ import { UsersAdminModule } from './users/users-admin.module.js';
   ],
   controllers: [AppController],
   providers: [
+    { provide: APP_GUARD, useClass: AppThrottlerGuard },
     { provide: APP_GUARD, useClass: JwtAuthGuard },
     { provide: APP_GUARD, useClass: RolesGuard },
   ],

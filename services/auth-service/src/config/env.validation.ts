@@ -1,4 +1,4 @@
-import { plainToInstance , Transform } from 'class-transformer';
+import { plainToInstance, Transform } from 'class-transformer';
 import {
   IsEnum,
   IsInt,
@@ -10,7 +10,6 @@ import {
   IsOptional,
   MinLength,
   IsBoolean,
-  
 } from 'class-validator';
 
 enum NodeEnv {
@@ -40,9 +39,10 @@ class EnvVars {
   @IsInt() @Min(60) ACCESS_TOKEN_TTL!: number; // seconds
   @IsInt() @Min(1) REFRESH_TOKEN_TTL_DAYS!: number; // used in item 10
   @Transform(({ obj }) => obj.COOKIE_SECURE === 'true') // reads the raw string; implicit conversion would turn "false" into true
-  @IsBoolean() COOKIE_SECURE!: boolean;
+  @IsBoolean()
+  COOKIE_SECURE!: boolean;
   @IsInt() @Min(1) INVITE_TTL_HOURS!: number;
-
+  @IsInt() @Min(0) TRUST_PROXY_HOPS!: number;
   @IsString() COOKIE_PATH!: string;
 }
 
