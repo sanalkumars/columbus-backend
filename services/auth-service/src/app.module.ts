@@ -19,6 +19,8 @@ import { RolesGuard } from './auth/guards/roles.guard.js';
 import { UsersAdminModule } from './users/users-admin.module.js';
 import { ThrottlerModule } from '@nestjs/throttler';
 import { AppThrottlerGuard } from './common/app-throttler.guard.js';
+import { ScheduleModule } from '@nestjs/schedule';
+import { CleanupModule } from './cleanup/cleanup.module.js';
 
 @Module({
   imports: [
@@ -35,6 +37,8 @@ import { AppThrottlerGuard } from './common/app-throttler.guard.js';
       }),
     }),
     ThrottlerModule.forRoot([{ name: 'default', ttl: 60_000, limit: 300 }]),
+    ScheduleModule.forRoot(),
+    CleanupModule,
     UsersModule,
     AuthModule,
     TokensModule,
