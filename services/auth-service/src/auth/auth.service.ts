@@ -213,7 +213,7 @@ export class AuthService implements OnModuleInit {
     };
   }
 
-    async refresh(rawToken: string) {
+  async refresh(rawToken: string) {
     const { user, familyId } = await this.refreshTokens.consume(rawToken);
     try {
       this.assertCanLogin(user); // deactivated, suspended and so on
@@ -226,5 +226,19 @@ export class AuthService implements OnModuleInit {
 
   async logout(rawToken: string | undefined): Promise<void> {
     if (rawToken) await this.refreshTokens.revokeByToken(rawToken);
+  }
+
+  async me(userId: string) {
+    const user = await this.users.findById(userId);
+    if (!user) throw new UnauthorizedException('Invalid credentials');
+    return {
+      id: user.id,
+      email: user.email,
+      username: user.username,
+      fullName: user.fullName,
+      role: user.role,
+      status: user.status,
+      organization: { id: user.organization.id, name: user.organization.name },
+    };
   }
 }

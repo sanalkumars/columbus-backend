@@ -7,15 +7,20 @@ import {
   importPKCS8,
   importSPKI,
   JWK,
+  JWTPayload,
+  jwtVerify,
   SignJWT,
 } from 'jose';
-import { User } from '../users/user.entity.js';
+import { AuthUser } from '../common/auth-user.js';
+import { Role, User } from '../users/user.entity.js';
 
 type SigningKey = Awaited<ReturnType<typeof importPKCS8>>;
+type VerifyKey = Awaited<ReturnType<typeof importSPKI>>;
 
 @Injectable()
 export class AccessTokenService implements OnModuleInit {
   private privateKey!: SigningKey;
+  private verifyKey!: VerifyKey;
   private publicJwk!: JWK;
   private kid!: string;
 
@@ -30,11 +35,20 @@ export class AccessTokenService implements OnModuleInit {
   }
 
   async onModuleInit() {
-    const privatePem = await readFile(this.config.getOrThrow<string>('JWT_PRIVATE_KEY_PATH'), 'utf8');
-    const publicPem = await readFile(this.config.getOrThrow<string>('JWT_PUBLIC_KEY_PATH'), 'utf8');
+    const privatePem = await readFile(
+      this.config.getOrThrow<string>('JWT_PRIVATE_KEY_PATH'),
+      'utf8',
+    );
+    const publicPem = await readFile(
+      this.config.getOrThrow<string>('JWT_PUBLIC_KEY_PATH'),
+      'utf8',
+    );
 
     this.privateKey = await importPKCS8(privatePem, 'RS256');
-    const publicKey = await importSPKI(publicPem, 'RS256', { extractable: true });
+    const publicKey = await importSPKI(publicPem, 'RS256', {
+      extractable: true,
+    });
+    this.verifyKey = publicKey;
 
     const jwk = await exportJWK(publicKey);
     this.kid = await calculateJwkThumbprint(jwk);
@@ -55,6 +69,31 @@ export class AccessTokenService implements OnModuleInit {
       .setExpirationTime(`${this.ttlSeconds}s`)
       .sign(this.privateKey);
     return { accessToken, expiresIn: this.ttlSeconds };
+  }
+
+    /** Checks signature, issuer, audience and expiry. Throws on anything wrong. */
+  async verify(token: string): Promise<AuthUser> {
+    const { payload } = await jwtVerify(token, this.verifyKey, {
+      issuer: this.issuer,
+      audience: this.audience,
+      algorithms: ['RS256'], // refuses "none" and any other algorithm
+    });
+
+    const claims = payload as JWTPayload & { email?: unknown; role?: unknown; org_id?: unknown };
+    if (
+      typeof claims.sub !== 'string' ||
+      typeof claims.email !== 'string' ||
+      typeof claims.org_id !== 'string' ||
+      !Object.values(Role).includes(claims.role as Role)
+    ) {
+      throw new Error('Malformed token claims');
+    }
+    return {
+      id: claims.sub,
+      email: claims.email,
+      role: claims.role as Role,
+      orgId: claims.org_id,
+    };
   }
 
   /** The public half only. Safe to publish. */

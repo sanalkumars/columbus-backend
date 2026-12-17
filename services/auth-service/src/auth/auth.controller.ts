@@ -8,7 +8,7 @@ import {
   Res,
   UnauthorizedException,
   Get,
-  Param
+  Param,
 } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import { AuthService } from './auth.service.js';
@@ -22,7 +22,9 @@ import { ForgotPasswordDto } from './dto/forgot-password.dto.js';
 import { ResetPasswordDto } from './dto/reset-password.dto.js';
 import { SetPasswordDto } from './dto/set-password.dto.js';
 import { UsersService } from '../users/users.service.js';
-
+import type { AuthUser } from '../common/auth-user.js';
+import { CurrentUser, Public, Roles } from '../common/decorators.js';
+import { Role } from '../users/user.entity.js';
 
 @Controller('auth')
 export class AuthController {
@@ -30,15 +32,17 @@ export class AuthController {
     private readonly auth: AuthService,
     private readonly cookie: RefreshCookie,
     private readonly invitations: InvitationsService,
-    private readonly users: UsersService
+    private readonly users: UsersService,
   ) {}
 
+  @Public()
   @Post('register-organization')
   @HttpCode(HttpStatus.ACCEPTED)
   register(@Body() dto: RegisterOrganizationDto) {
     return this.auth.registerOrganization(dto);
   }
 
+  @Public()
   @Post('verify-otp')
   @HttpCode(HttpStatus.OK)
   async verifyOtp(
@@ -51,12 +55,14 @@ export class AuthController {
     return body;
   }
 
+  @Public()
   @Post('resend-otp')
   @HttpCode(HttpStatus.ACCEPTED)
   resendOtp(@Body() dto: ResendOtpDto) {
     return this.auth.resendOtp(dto);
   }
 
+  @Public()
   @Post('login')
   @HttpCode(HttpStatus.OK)
   async login(
@@ -69,6 +75,7 @@ export class AuthController {
     return body;
   }
 
+  @Public()
   @Post('refresh')
   @HttpCode(HttpStatus.OK)
   async refresh(
@@ -88,6 +95,7 @@ export class AuthController {
     }
   }
 
+  @Public()
   @Post('logout')
   @HttpCode(HttpStatus.NO_CONTENT)
   async logout(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
@@ -95,23 +103,35 @@ export class AuthController {
     this.cookie.clear(res);
   }
 
+  @Public()
   @Post('set-password')
   @HttpCode(HttpStatus.OK)
   setPassword(@Body() dto: SetPasswordDto) {
     return this.invitations.setPassword(dto.token, dto.password, dto.username);
   }
 
+  @Public()
   @Post('forgot-password')
   @HttpCode(HttpStatus.OK)
   forgotPassword(@Body() dto: ForgotPasswordDto) {
     return this.invitations.forgotPassword(dto.email);
   }
 
+  @Public()
   @Post('reset-password')
   @HttpCode(HttpStatus.OK)
   resetPassword(@Body() dto: ResetPasswordDto) {
     return this.invitations.resetPassword(dto.token, dto.password);
   }
 
-  
+  @Get('me')
+  me(@CurrentUser() user: AuthUser) {
+    return this.auth.me(user.id);
+  }
+
+  @Get('admin-check') // TEMPORARY
+  @Roles(Role.Admin)
+  adminCheck(@CurrentUser() user: AuthUser) {
+    return { ok: true, you: user };
+  }
 }

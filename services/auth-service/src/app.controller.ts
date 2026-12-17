@@ -5,6 +5,8 @@ import { UsersService } from './users/users.service.js';
 import { OrganizationsService } from './organizations/organizations.service.js';
 import { Role } from './users/user.entity.js';
 import { InvitationsService } from './invitations/invitations.service.js';
+import { Public } from './common/decorators.js';
+
 
 
 @Controller('health')
@@ -17,6 +19,7 @@ export class AppController {
     private readonly invitations: InvitationsService,
   ) {}
 
+  @Public()
   @Get()
   check() {
     return { status: 'ok' };
