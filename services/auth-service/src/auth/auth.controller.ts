@@ -25,6 +25,7 @@ import { UsersService } from '../users/users.service.js';
 import type { AuthUser } from '../common/auth-user.js';
 import { CurrentUser, Public, Roles } from '../common/decorators.js';
 import { Role } from '../users/user.entity.js';
+import { ChangePasswordDto } from '../users/dto/change-password.dto.js';
 
 @Controller('auth')
 export class AuthController {
@@ -133,5 +134,18 @@ export class AuthController {
   @Roles(Role.Admin)
   adminCheck(@CurrentUser() user: AuthUser) {
     return { ok: true, you: user };
+  }
+
+  @Post('change-password')
+  @HttpCode(HttpStatus.OK)
+  async changePassword(
+    @CurrentUser() user: AuthUser,
+    @Body() dto: ChangePasswordDto,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const { refreshToken, refreshExpiresAt, ...body } =
+      await this.auth.changePassword(user.id, dto);
+    this.cookie.set(res, refreshToken, refreshExpiresAt);
+    return body;
   }
 }

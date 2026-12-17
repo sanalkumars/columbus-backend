@@ -123,4 +123,8 @@ export class UsersService {
     }
     return this.repo.save(user);
   }
+
+    async setPasswordHash(id: string, passwordHash: string): Promise<void> {
+    await this.repo.update({ id }, { passwordHash });
+  }
 }

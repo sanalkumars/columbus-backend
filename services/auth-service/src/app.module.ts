@@ -16,6 +16,7 @@ import { dataSourceOptions } from './database/data-source.js';
 import { APP_GUARD } from '@nestjs/core';
 import { JwtAuthGuard } from './auth/guards/jwt-auth.guard.js';
 import { RolesGuard } from './auth/guards/roles.guard.js';
+import { UsersAdminModule } from './users/users-admin.module.js';
 
 @Module({
   imports: [
@@ -39,6 +40,7 @@ import { RolesGuard } from './auth/guards/roles.guard.js';
     OtpModule,
     InvitationsModule,
     MailModule,
+    UsersAdminModule,
   ],
   controllers: [AppController],
   providers: [

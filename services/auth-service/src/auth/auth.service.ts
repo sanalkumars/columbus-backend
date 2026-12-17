@@ -24,6 +24,7 @@ import { VerifyOtpDto } from './dto/verify-otp.dto.js';
 import { LoginDto } from './dto/login.dto.js';
 import { AccessTokenService } from '../tokens/access-token.service.js';
 import { TokensService } from '../tokens/tokens.service.js';
+import { ChangePasswordDto } from '../users/dto/change-password.dto.js';
 
 const SENT_MESSAGE =
   'If this email can be used, a 6-digit verification code is on its way.';
@@ -240,5 +241,26 @@ export class AuthService implements OnModuleInit {
       status: user.status,
       organization: { id: user.organization.id, name: user.organization.name },
     };
+  }
+
+    async changePassword(userId: string, dto: ChangePasswordDto) {
+    const found = await this.users.findById(userId);
+    if (!found) throw new UnauthorizedException('Invalid credentials');
+
+    const user = await this.users.findByIdentifier(found.email); // this lookup loads the hash
+    if (!user) throw new UnauthorizedException('Invalid credentials');
+    this.assertCanLogin(user); // a deactivated user's old access token must not work here
+
+    const ok = user.passwordHash
+      ? await verify(user.passwordHash, dto.currentPassword).catch(() => false)
+      : false;
+    if (!ok) throw new BadRequestException('Current password is incorrect');
+    if (dto.currentPassword === dto.newPassword) {
+      throw new BadRequestException('The new password must be different');
+    }
+
+    await this.users.setPasswordHash(user.id, await hash(dto.newPassword));
+    await this.refreshTokens.revokeAllForUser(user.id); // signs out every other device
+    return this.startSession(user); // this device gets a fresh session
   }
 }

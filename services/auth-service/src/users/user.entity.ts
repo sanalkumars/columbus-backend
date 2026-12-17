@@ -22,6 +22,10 @@ export enum UserStatus {
   Deactivated = 'deactivated',
 }
 
+@Index('UQ_users_one_root_per_org', ['organizationId'], {
+  unique: true,
+  where: '"is_root" = true',
+})
 @Entity('users')
 export class User {
   @PrimaryGeneratedColumn('uuid') id!: string;
