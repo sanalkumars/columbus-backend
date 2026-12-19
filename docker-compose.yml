@@ -28,6 +28,52 @@ services:
     ports:
       - "1025:1025"   # SMTP, where auth-service sends mail
       - "8025:8025"   # web inbox, where you read it
+  
+  auth-migrate:
+    build: ./services/auth-service
+    image: columbus-auth:dev
+    command: ["node", "node_modules/typeorm/cli.js", "migration:run", "-d", "dist/database/data-source.js"]
+    environment:
+      DATABASE_URL: postgres://postgres:postgres@postgres:5432/auth_db
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
+  auth-service:
+    build: ./services/auth-service
+    image: columbus-auth:dev
+    ports:
+      - "3001:3001"
+    environment:
+      NODE_ENV: development   # keeps Swagger on locally; AWS uses production
+      PORT: 3001
+      DATABASE_URL: postgres://postgres:postgres@postgres:5432/auth_db
+      CORS_ORIGIN: http://localhost:3000
+      WEB_URL: http://localhost:3000
+      TRUST_PROXY_HOPS: 0
+      COOKIE_SECURE: "false"
+      COOKIE_PATH: /
+      JWT_PRIVATE_KEY_PATH: /run/keys/private.pem
+      JWT_PUBLIC_KEY_PATH: /run/keys/public.pem
+      JWT_ISSUER: auth-service
+      JWT_AUDIENCE: ai-knowledge-assistant
+      ACCESS_TOKEN_TTL: 900
+      REFRESH_TOKEN_TTL_DAYS: 7
+      SMTP_HOST: mailpit
+      SMTP_PORT: 1025
+      MAIL_FROM: "Columbus <no-reply@columbus.local>"
+      OTP_HMAC_SECRET: ${OTP_HMAC_SECRET:?Set OTP_HMAC_SECRET in columbus-backend/.env}
+      OTP_TTL_MINUTES: 10
+      OTP_MAX_ATTEMPTS: 5
+      INVITE_TTL_HOURS: 48
+    volumes:
+      - ./services/auth-service/keys:/run/keys:ro
+    depends_on:
+      auth-migrate:
+        condition: service_completed_successfully
+      mailpit:
+        condition: service_started
 
 volumes:
   pgdata:
