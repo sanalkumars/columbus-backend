@@ -7,7 +7,9 @@ import { Role } from './users/user.entity.js';
 import { InvitationsService } from './invitations/invitations.service.js';
 import { Public } from './common/decorators.js';
 import { SkipThrottle } from '@nestjs/throttler';
+import { ApiTags } from '@nestjs/swagger';
 
+@ApiTags('health')
 @SkipThrottle()
 @Controller('health')
 export class AppController {
@@ -50,12 +52,12 @@ export class AppController {
   //   return { ok: await this.otp.verify(userId, code) };
   // }
 
-  @Get('invite-test/:email') // TEMPORARY
-  async inviteTest(@Param('email') email: string) {
-    const user = await this.users.findByEmail(email);
-    if (!user) return { found: false };
-    await this.invitations.sendInvite(user, user.organization.name);
-    return { sent: true };
-  }
+  // @Get('invite-test/:email') // TEMPORARY
+  // async inviteTest(@Param('email') email: string) {
+  //   const user = await this.users.findByEmail(email);
+  //   if (!user) return { found: false };
+  //   await this.invitations.sendInvite(user, user.organization.name);
+  //   return { sent: true };
+  // }
 
 }
