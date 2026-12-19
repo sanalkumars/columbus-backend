@@ -75,5 +75,22 @@ services:
       mailpit:
         condition: service_started
 
+  ai-service:
+    profiles:
+      - ai
+    build: ./services/ai-service
+    image: columbus-ai:dev
+    ports:
+      - "8000:8000"
+    environment:
+      ENV: development
+      LOG_LEVEL: INFO
+      JWKS_URL: http://auth-service:3001/auth/.well-known/jwks.json
+      JWT_ISSUER: auth-service
+      JWT_AUDIENCE: ai-knowledge-assistant
+    depends_on:
+      auth-service:
+        condition: service_healthy
+
 volumes:
   pgdata:
