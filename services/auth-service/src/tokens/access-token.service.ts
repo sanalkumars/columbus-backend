@@ -34,25 +34,26 @@ export class AccessTokenService implements OnModuleInit {
     this.ttlSeconds = config.getOrThrow<number>('ACCESS_TOKEN_TTL');
   }
 
-  async onModuleInit() {
-    const privatePem = await readFile(
-      this.config.getOrThrow<string>('JWT_PRIVATE_KEY_PATH'),
-      'utf8',
-    );
-    const publicPem = await readFile(
-      this.config.getOrThrow<string>('JWT_PUBLIC_KEY_PATH'),
-      'utf8',
-    );
+    async onModuleInit() {
+    const privatePem = await this.loadPem('JWT_PRIVATE_KEY');
+    const publicPem = await this.loadPem('JWT_PUBLIC_KEY');
 
     this.privateKey = await importPKCS8(privatePem, 'RS256');
-    const publicKey = await importSPKI(publicPem, 'RS256', {
-      extractable: true,
-    });
+    const publicKey = await importSPKI(publicPem, 'RS256', { extractable: true });
     this.verifyKey = publicKey;
 
     const jwk = await exportJWK(publicKey);
     this.kid = await calculateJwkThumbprint(jwk);
     this.publicJwk = { ...jwk, kid: this.kid, alg: 'RS256', use: 'sig' };
+  }
+
+  /** The key comes from an environment variable (AWS) or from a file (local). The variable wins. */
+  private async loadPem(name: 'JWT_PRIVATE_KEY' | 'JWT_PUBLIC_KEY'): Promise<string> {
+    const inline = this.config.get<string>(name);
+    if (inline) return inline.replace(/\\n/g, '\n'); // secret stores often flatten newlines to \n
+    const path = this.config.get<string>(`${name}_PATH`);
+    if (path) return readFile(path, 'utf8');
+    throw new Error(`Set ${name} or ${name}_PATH`);
   }
 
   async sign(user: User): Promise<{ accessToken: string; expiresIn: number }> {
