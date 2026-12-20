@@ -1,3 +1,11 @@
+x-ai-env: &ai-env
+  ENV: development
+  LOG_LEVEL: INFO
+  JWKS_URL: http://auth-service:3001/auth/.well-known/jwks.json
+  JWT_ISSUER: auth-service
+  JWT_AUDIENCE: ai-knowledge-assistant
+  DATABASE_URL: postgresql+asyncpg://postgres:postgres@postgres:5432/app_db
+
 services:
   postgres:
     image: postgres:16-alpine
@@ -75,20 +83,27 @@ services:
       mailpit:
         condition: service_started
 
+  ai-migrate:
+    profiles: ["ai"]
+    build: ./services/ai-service
+    image: columbus-ai:dev
+    command: ["alembic", "upgrade", "head"]
+    environment: *ai-env
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
   ai-service:
-    profiles:
-      - ai
+    profiles: ["ai"]
     build: ./services/ai-service
     image: columbus-ai:dev
     ports:
       - "8000:8000"
-    environment:
-      ENV: development
-      LOG_LEVEL: INFO
-      JWKS_URL: http://auth-service:3001/auth/.well-known/jwks.json
-      JWT_ISSUER: auth-service
-      JWT_AUDIENCE: ai-knowledge-assistant
+    environment: *ai-env
     depends_on:
+      ai-migrate:
+        condition: service_completed_successfully
       auth-service:
         condition: service_healthy
 

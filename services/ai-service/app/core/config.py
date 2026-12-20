@@ -14,6 +14,9 @@ class Settings(BaseSettings):
     jwt_issuer: str
     jwt_audience: str
 
+    # postgresql+asyncpg://user:password@host:port/database
+    database_url: str
+
     @property
     def is_production(self) -> bool:
         return self.env == "production"

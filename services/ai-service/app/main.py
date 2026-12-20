@@ -4,6 +4,7 @@ from contextlib import asynccontextmanager
 
 import structlog
 from fastapi import FastAPI, Request
+from app.db.session import get_engine
 
 from app.api import health
 from app.api.v1 import me
@@ -21,6 +22,7 @@ _REQUEST_ID = re.compile(r"[A-Za-z0-9_-]{8,64}")
 async def lifespan(_app: FastAPI):
     log.info("ai_service_starting", env=settings.env)
     yield
+    await get_engine().dispose()  # closes database connections cleanly
     log.info("ai_service_stopping")
 
 
