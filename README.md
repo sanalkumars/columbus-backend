@@ -1,8 +1,8 @@
 
 # Columbus Backend
 
-The authentication service provides organization registration, login, OTP verification,
-password recovery, refresh/logout sessions, user invitations, and admin user management.
+Columbus provides authentication and AI-powered knowledge capabilities as separate
+backend services.
 
 ## Prerequisites
 
@@ -29,12 +29,35 @@ docker compose up -d --build auth-migrate auth-service
 docker compose logs -f auth-service
 ```
 
+## AI Service
+
+The AI Service is a FastAPI application that provides Columbus's AI and knowledge
+assistant APIs. It validates access tokens through the Auth Service JWKS endpoint,
+checks role and organization context, and uses PostgreSQL for persisted data.
+
+- Health: `GET /health`
+- Readiness: `GET /ready`
+- Current AI user: `GET /v1/me`
+- Swagger UI (development only): `http://localhost:8000/docs`
+
+Start the AI Service and apply its database migrations:
+
+```powershell
+docker compose --profile ai up -d --build ai-migrate ai-service
+docker compose logs -f ai-service
+```
+
+The service runs at `http://localhost:8000`. Protected routes require
+`Authorization: Bearer <accessToken>` with the `ai-knowledge-assistant` audience.
+
 ## Services
 
 - Auth API: `http://localhost:3001`
 - Swagger UI: `http://localhost:3001/docs`
 - Health check: `http://localhost:3001/health`
 - Public JWKS: `http://localhost:3001/auth/.well-known/jwks.json`
+- AI API: `http://localhost:8000`
+- AI Swagger UI: `http://localhost:8000/docs`
 - Mailpit UI: `http://localhost:8025`
 - PostgreSQL: `localhost:5432`
 
