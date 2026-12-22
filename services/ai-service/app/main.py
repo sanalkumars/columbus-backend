@@ -4,12 +4,13 @@ from contextlib import asynccontextmanager
 
 import structlog
 from fastapi import FastAPI, Request
-from app.db.session import get_engine
 
 from app.api import health
 from app.api.v1 import me
 from app.core.config import get_settings
 from app.core.logging import configure_logging
+from app.db.session import get_engine
+from app.llm.factory import check_providers
 
 settings = get_settings()
 configure_logging(settings.log_level, json_logs=settings.is_production)
@@ -20,6 +21,7 @@ _REQUEST_ID = re.compile(r"[A-Za-z0-9_-]{8,64}")
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
+    check_providers()  # raises at startup if the API key is missing
     log.info("ai_service_starting", env=settings.env)
     yield
     await get_engine().dispose()  # closes database connections cleanly
