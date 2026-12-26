@@ -1,7 +1,7 @@
 from functools import lru_cache
 from typing import Literal
 
-from pydantic import SecretStr
+from pydantic import SecretStr,Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -29,6 +29,13 @@ class Settings(BaseSettings):
 
     # must match the Pinecone index dimension (created in round D)
     embedding_dim: int = 768
+
+        # file storage
+    aws_region: str = "ap-south-1"
+    aws_access_key_id: SecretStr | None = None  # unset in AWS, where the task role is used
+    aws_secret_access_key: SecretStr | None = None
+    s3_bucket: str | None = None
+    max_upload_mb: int = Field(default=20, ge=1, le=100)
 
     @property
     def is_production(self) -> bool:

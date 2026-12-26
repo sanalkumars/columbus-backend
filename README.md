@@ -40,6 +40,11 @@ checks role and organization context, and uses PostgreSQL for persisted data.
 - Current AI user: `GET /v1/me`
 - Swagger UI (development only): `http://localhost:8000/docs`
 
+to run the app locally => 
+```
+uv run uvicorn app.main:app --port 8000 --reload
+```
+
 Start the AI Service and apply its database migrations:
 
 ```powershell
