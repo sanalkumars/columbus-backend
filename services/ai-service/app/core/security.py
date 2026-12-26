@@ -1,6 +1,7 @@
 from dataclasses import dataclass
 from functools import lru_cache
 from typing import Annotated
+import uuid
 
 import jwt
 import structlog
@@ -22,6 +23,14 @@ class CurrentUser:
     email: str
     role: Role
     org_id: str
+
+    @property
+    def user_uuid(self) -> uuid.UUID:
+        return uuid.UUID(self.id)
+
+    @property
+    def org_uuid(self) -> uuid.UUID:
+        return uuid.UUID(self.org_id)
 
 
 @lru_cache
@@ -59,10 +68,10 @@ def get_current_user(
             options={"require": ["exp", "iat", "sub", "iss", "aud"]},
         )
         return CurrentUser(
-            id=claims["sub"],
+            id=str(uuid.UUID(claims["sub"])),
             email=claims["email"],
             role=Role(claims["role"]),
-            org_id=claims["org_id"],
+            org_id=str(uuid.UUID(claims["org_id"])),
         )
     except PyJWKClientConnectionError:
         log.error("jwks_unreachable", url=settings.jwks_url)
