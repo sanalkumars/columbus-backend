@@ -37,6 +37,14 @@ class Settings(BaseSettings):
     s3_bucket: str | None = None
     max_upload_mb: int = Field(default=20, ge=1, le=100)
 
+        # vector store
+    pinecone_api_key: SecretStr | None = None
+    pinecone_cloud: str = "aws"
+    pinecone_region: str = "us-east-1"  # the Starter plan only allows us-east-1
+
+    # background jobs
+    redis_url: str = "redis://localhost:6379/0"
+
     @property
     def is_production(self) -> bool:
         return self.env == "production"
