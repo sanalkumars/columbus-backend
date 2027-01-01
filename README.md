@@ -43,6 +43,10 @@ checks role and organization context, and uses PostgreSQL for persisted data.
 to run the app locally => 
 ```
 uv run uvicorn app.main:app --port 8000 --reload
+
+<!-- run the below in separate terminal  -->
+
+uv run celery -A app.workers.celery_app worker --pool=solo --loglevel=info
 ```
 
 Start the AI Service and apply its database migrations:

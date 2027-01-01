@@ -7,7 +7,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
 from app.api import health
-from app.api.v1 import documents, me
+from app.api.v1 import chat, conversations, documents, me
 from app.core.config import get_settings
 from app.core.logging import configure_logging
 from app.db.session import get_engine
@@ -75,3 +75,5 @@ async def request_context(request: Request, call_next):
 app.include_router(health.router)
 app.include_router(me.router)
 app.include_router(documents.router)
+app.include_router(chat.router)
+app.include_router(conversations.router)

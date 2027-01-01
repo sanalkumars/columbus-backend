@@ -37,6 +37,13 @@ class Settings(BaseSettings):
     s3_bucket: str | None = None
     max_upload_mb: int = Field(default=20, ge=1, le=100)
 
+        # chat
+    chat_top_k: int = Field(default=6, ge=1, le=20)
+    chat_min_score: float = Field(default=0.0, ge=0.0, le=1.0)  # tuned later with the evals
+    chat_context_chars: int = Field(default=16000, ge=2000, le=60000)
+    chat_history_messages: int = Field(default=10, ge=0, le=40)
+    chat_max_output_tokens: int = Field(default=4096, ge=100, le=8192)
+
         # vector store
     pinecone_api_key: SecretStr | None = None
     pinecone_cloud: str = "aws"
