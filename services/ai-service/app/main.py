@@ -7,12 +7,13 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
 from app.api import health
-from app.api.v1 import documents, me
+from app.api.v1 import chat, conversations, documents, me
 from app.core.config import get_settings
 from app.core.logging import configure_logging
 from app.db.session import get_engine
 from app.llm.factory import check_providers
 from app.storage.s3 import check_storage
+from app.vectorstore import get_vector_store
 
 settings = get_settings()
 configure_logging(settings.log_level, json_logs=settings.is_production)
@@ -27,6 +28,7 @@ _FORM_OVERHEAD = 1024 * 1024  # multipart boundaries and the classification fiel
 async def lifespan(_app: FastAPI):
     check_providers()  # raises at startup if the AI API key is missing
     await check_storage()  # raises at startup if the S3 bucket is unreachable
+    await get_vector_store().ensure_ready()  # creates the Pinecone index on first run
     log.info("ai_service_starting", env=settings.env)
     yield
     await get_engine().dispose()  # closes database connections cleanly
@@ -73,3 +75,5 @@ async def request_context(request: Request, call_next):
 app.include_router(health.router)
 app.include_router(me.router)
 app.include_router(documents.router)
+app.include_router(chat.router)
+app.include_router(conversations.router)
